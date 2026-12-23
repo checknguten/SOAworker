@@ -12,9 +12,11 @@ jobs:
           dotnet-version: 8.0.x
       - run: node Tests/Snapshot.test.js
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg mkvtoolnix 7zip
-      - run: dotnet run --project Tests -c Release -- --media
-        env:
-          SEVENZIP: 7zz
+      - name: Test generated media and archives
+        run: |
+          SEVENZIP="$(command -v 7z || command -v 7zz)"
+          export SEVENZIP
+          dotnet run --project Tests -c Release -- --media
   portable:
     runs-on: windows-2022
     steps:
