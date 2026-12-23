@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup><PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" /></ItemGroup>
+</Project>

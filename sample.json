@@ -1,0 +1,16 @@
+{
+  "Audio": "ger,eng",
+  "Subtitles": "ger,eng",
+  "Codecs": "AC3,AAC,EAC3,DTS",
+  "AllAudio": false,
+  "ExcludeCommentary": true,
+  "AutoMerge": false,
+  "ToleranceSeconds": 3,
+  "ReserveGB": 1,
+  "Movies": "D:\\Finished\\Movies",
+  "Shows": "D:\\Finished\\TV Shows",
+  "Extraction": "D:\\Extracted",
+  "Downloads": "D:\\Downloads",
+  "MoviePattern": "{date}\\{title}.{year}.{resolution}.{audio_languages}",
+  "TvPattern": "{title}\\S{season}\\{title}.S{season}E{episode}.{resolution}.{audio_languages}"
+}

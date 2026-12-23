@@ -1,0 +1,7 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Core/*.cs" Link="Core/%(Filename)%(Extension)" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4"/>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.22"/>
+  </ItemGroup>
+</Project>

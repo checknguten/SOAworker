@@ -1,0 +1,31 @@
+name: Build SOAworker
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: node Tests/Snapshot.test.js
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg mkvtoolnix 7zip
+      - run: dotnet run --project Tests -c Release -- --media
+        env:
+          SEVENZIP: 7zz
+  portable:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: ./build.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SOAworker-Windows-x64
+          path: dist/portable/
+          if-no-files-found: error
