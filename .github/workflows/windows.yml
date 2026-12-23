@@ -31,3 +31,29 @@ jobs:
           name: SOAworker-Windows-x64
           path: dist/portable/
           if-no-files-found: error
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [media, portable]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish tested Windows artifact and source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          artifact_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name=="SOAworker-Windows-x64") | .id')
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > SOAworker-Windows-x64.zip
+          unzip -t SOAworker-Windows-x64.zip
+          unzip -Z1 SOAworker-Windows-x64.zip | grep -x SOAworker.exe
+          git archive --format zip -o SOAworker-source.zip --prefix=SOAworker/ HEAD
+          sha256sum SOAworker-Windows-x64.zip SOAworker-source.zip > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "SOAworker $GITHUB_REF_NAME • Windows x64" \
+            --notes 'Download **SOAworker-Windows-x64.zip**, extract the entire folder and run **SOAworker.exe**. Requires .NET Framework 4.8 and a separately installed compatible MKVToolNix for processing. See README.md for configuration.
+
+          This unsigned build passed startup on Windows Server 2022 and generated-media tests on Linux. Windows Server 2012, 2012 R2, Windows 11 and live JDownloader integration still require validation. Current MKVToolNix releases require Server 2016 or newer.' \
+            SOAworker-Windows-x64.zip SOAworker-source.zip SHA256SUMS.txt
