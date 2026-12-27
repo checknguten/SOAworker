@@ -12,3 +12,5 @@
 - Tracker uses manual schedule refresh and episode decisions. No continuous episode matching, upgrade policies or general website adapters. Rules cover local path matching. See SPECIFICATION.md for full backlog.
 
 **Next.** Test startup, track editing, legacy mkvmerge, restart and JD handoff on Server 2012 non-R2 first. Then implement stable JD completion reconciliation and automatic attachment to waiting episodes.
+
+**Build workflow.** VERSION controls the package version. See BUILD.md for the numbered packages, isolated rendering checks and release conditions. Check the latest successful run for evidence tied to the exact revision.

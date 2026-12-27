@@ -4,7 +4,7 @@ Windows x64 desktop queue for assembling MKVs from authorized, already synchroni
 
 ## Start
 
-1. Download [SOAworker-Windows-x64.zip](https://github.com/checknguten/SOAworker/releases/download/v0.1.0/SOAworker-Windows-x64.zip) from [GitHub Releases](https://github.com/checknguten/SOAworker/releases). Extract the entire ZIP into a private, writable user folder. Keep the runtimes directory. Install .NET Framework 4.8 and enable Desktop Experience on Windows Server. Run **SOAworker.exe**.
+1. Download the Windows x64 ZIP from [GitHub Releases](https://github.com/checknguten/SOAworker/releases). Extract the entire ZIP into a private, writable user folder. Keep the runtimes directory. Install .NET Framework 4.8 and enable Desktop Experience on Windows Server. Run **SOAworker.exe**.
 2. Open Settings. Set Movies, Shows, Extraction and Downloads to writable directories. The defaults use D drive. Browse to **mkvmerge.exe** and click Test. Its JSON identification and track switches are required for media processing. FFprobe adds per-track timing and bitrate. 7-Zip handles local archives. Install these separately from trusted publishers.
 3. Choose a preset or duplicate the current one. Use three-letter languages such as ger,eng. Highest priority comes first. The default keeps German audio and German subtitles. Changes affect new jobs. Right-click a job to apply the current preset.
 4. Drop files or folders onto the window. Matching names are grouped in each import. Use Attach to add a dub or subtitles to an existing job. Pair combines selected packages. Check the source indices and cut before approving. For a season, correct language cells, remember the mapping, then use Auto select.
@@ -21,4 +21,4 @@ Windows x64 desktop queue for assembling MKVs from authorized, already synchroni
 
 ## Build
 
-On a Windows build machine with .NET 8 SDK run build.cmd or ./build.ps1. Visual Studio is unnecessary. The script runs core tests and an isolated WPF startup check before creating dist\SOAworker-Windows-x64.zip. On Linux run dotnet build -c Release and dotnet run --project Tests -c Release -- --media with ffmpeg, ffprobe, mkvmerge and 7z on PATH. Set SEVENZIP for a different executable. Run node Tests/Snapshot.test.js for the isolated JD fixture.
+On a Windows build machine with .NET 8 SDK run build.cmd or ./build.ps1. Visual Studio is unnecessary. The script runs core tests and an isolated WPF startup check before creating the numbered ZIP in dist. See [BUILD.md](BUILD.md) for CI, source and screenshot artifacts. On Linux run dotnet build -c Release and dotnet run --project Tests -c Release -- --media with ffmpeg, ffprobe, mkvmerge and 7z on PATH. Set SEVENZIP for a different executable. Run node Tests/Snapshot.test.js for the isolated JD fixture.

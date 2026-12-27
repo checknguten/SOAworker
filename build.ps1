@@ -1,6 +1,24 @@
-param([switch]$SkipSmoke)
+param([switch]$SkipSmoke, [int]$Build = 0, [int]$Attempt = 1)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
+$version = (Get-Content VERSION -Raw).Trim()
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid VERSION' }
+if ($env:GITHUB_ACTIONS -eq 'true') {
+    $Build = [int]$env:GITHUB_RUN_NUMBER
+    $Attempt = [int]$env:GITHUB_RUN_ATTEMPT
+    $env:SMOKE_IMAGE_DIR = "$PWD\dist\smoke-images"
+}
+if ($Build -eq 0) {
+    $Build = 1
+    Get-ChildItem dist -Filter "SOAworker-v$version-build*-Windows-x64.zip" -ErrorAction SilentlyContinue | ForEach-Object {
+        if ($_.Name -match '-build(\d+)-') { $Build = [Math]::Max($Build, 1 + [int]$Matches[1]) }
+    }
+}
+if ($Build -lt 1 -or $Attempt -lt 1) { throw 'Invalid build number or attempt' }
+$prefix = "SOAworker-v$version-build$Build"
+if ($Attempt -gt 1) { $prefix += "-attempt$Attempt" }
+$zip = "dist\$prefix-Windows-x64.zip"
+if (Test-Path $zip) { throw "Build already exists at $zip" }
 function Invoke-Dotnet {
     & dotnet @args
     if ($LASTEXITCODE -ne 0) { throw "dotnet failed ($LASTEXITCODE)" }
@@ -17,6 +35,18 @@ if (!$SkipSmoke) {
     if (!$smoke.WaitForExit(30000)) { $smoke.Kill(); throw "Windows smoke test timed out" }
     if ($smoke.ExitCode -ne 0) { throw "Windows smoke test failed" }
 }
-Compress-Archive -Path "$stage\*" -DestinationPath dist\SOAworker-Windows-x64.zip -Force
-if ($env:GITHUB_ACTIONS) { Move-Item $stage dist\portable }
-Write-Host "Release in dist\SOAworker-Windows-x64.zip"
+if (Get-ChildItem $stage -Recurse -File -Include *.sqlite,*.db,*.pfx,*.secret,*.pdb) {
+    throw 'Unexpected runtime data in package'
+}
+Compress-Archive -Path "$stage\*" -DestinationPath $zip
+if ($env:GITHUB_ACTIONS -eq 'true') {
+    Move-Item $stage dist\portable
+    git archive --format=tar HEAD -o "$env:RUNNER_TEMP\source.tar"
+    if ($LASTEXITCODE) { throw 'Source archive failed' }
+    New-Item dist\source -ItemType Directory | Out-Null
+    tar -xf "$env:RUNNER_TEMP\source.tar" -C dist\source
+    if ($LASTEXITCODE -or !(Test-Path dist\source\.github\workflows\windows.yml)) { throw 'Source incomplete' }
+    "PREFIX=$prefix" >> $env:GITHUB_ENV
+    "prefix=$prefix" >> $env:GITHUB_OUTPUT
+}
+Write-Host "Release in $zip"

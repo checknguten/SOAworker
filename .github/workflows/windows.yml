@@ -7,6 +7,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
@@ -18,18 +20,36 @@ jobs:
           export SEVENZIP
           dotnet run --project Tests -c Release -- --media
   portable:
+    outputs:
+      prefix: ${{ steps.package.outputs.prefix }}
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - run: ./build.ps1
+      - name: Test, render and stage
+        id: package
+        run: ./build.ps1
         shell: pwsh
       - uses: actions/upload-artifact@v4
         with:
-          name: SOAworker-Windows-x64
+          name: ${{ env.PREFIX }}-Windows-x64
           path: dist/portable/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PREFIX }}-source
+          path: dist/source/
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PREFIX }}-ui
+          path: dist/smoke-images/*.png
+          retention-days: 7
           if-no-files-found: error
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -45,15 +65,19 @@ jobs:
       - name: Publish tested Windows artifact and source
         env:
           GH_TOKEN: ${{ github.token }}
+          PREFIX: ${{ needs.portable.outputs.prefix }}
         run: |
-          artifact_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name=="SOAworker-Windows-x64") | .id')
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > SOAworker-Windows-x64.zip
-          unzip -t SOAworker-Windows-x64.zip
-          unzip -Z1 SOAworker-Windows-x64.zip | grep -x SOAworker.exe
-          git archive --format zip -o SOAworker-source.zip --prefix=SOAworker/ HEAD
-          sha256sum SOAworker-Windows-x64.zip SOAworker-source.zip > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "SOAworker $GITHUB_REF_NAME • Windows x64" \
-            --notes 'Download **SOAworker-Windows-x64.zip**, extract the entire folder and run **SOAworker.exe**. Requires .NET Framework 4.8 and a separately installed compatible MKVToolNix for processing. See README.md for configuration.
-
-          This unsigned build passed startup on Windows Server 2022 and generated-media tests on Linux. Windows Server 2012, 2012 R2, Windows 11 and live JDownloader integration still require validation. Current MKVToolNix releases require Server 2016 or newer.' \
-            SOAworker-Windows-x64.zip SOAworker-source.zip SHA256SUMS.txt
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+          for suf in Windows-x64 source; do
+            name="$PREFIX-$suf"
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" | jq -er --arg n "$name" '.artifacts[] | select(.name==$n) | .id')
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$name.zip"
+            unzip -tq "$name.zip"
+          done
+          unzip -Z1 "$PREFIX-Windows-x64.zip" | grep -x SOAworker.exe
+          unzip -Z1 "$PREFIX-source.zip" | grep -x SOAworker.sln
+          sha256sum "$PREFIX-Windows-x64.zip" "$PREFIX-source.zip" > "$PREFIX-SHA256SUMS.txt"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$PREFIX • Windows x64" \
+            --notes "Extract $PREFIX-Windows-x64.zip and launch SOAworker.exe. Unsigned. Requires .NET Framework 4.8 and compatible MKVToolNix. CI checks Windows Server 2022 startup and generated media on Linux. See README.md for compatibility limits." \
+            "$PREFIX-Windows-x64.zip" "$PREFIX-source.zip" "$PREFIX-SHA256SUMS.txt"

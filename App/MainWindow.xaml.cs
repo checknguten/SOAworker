@@ -64,7 +64,13 @@ namespace SOAworker
                     Navigate(prefs.Page);
                     if (smoke)
                     {
-                        foreach (var screen in pages) { Navigate(screen); UpdateLayout(); }
+                        foreach (var screen in pages)
+                        {
+                            Navigate(screen);
+                            UpdateLayout();
+                            if (screen == "Overview" || screen == "Merger")
+                                SmokeImage.Save(this, screen);
+                        }
                         await Save();
                         await Dispatcher.InvokeAsync(Close, DispatcherPriority.ApplicationIdle);
                         return;
