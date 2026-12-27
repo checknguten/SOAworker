@@ -30,6 +30,8 @@ New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item App/bin/Release/net48/* $stage -Recurse -Exclude *.pdb
 Copy-Item README.md,PROJECT_STATUS.md,NOTICE.txt,sample.json $stage
 if (!(Test-Path "$stage\runtimes\win-x64\native\e_sqlite3.dll")) { throw "Missing native SQLite" }
+$product = [Diagnostics.FileVersionInfo]::GetVersionInfo("$stage\SOAworker.exe").ProductVersion
+if (($product -split '[+]')[0] -ne $version) { throw 'Executable and package version mismatch' }
 if (!$SkipSmoke) {
     $smoke = Start-Process "$stage\SOAworker.exe" -ArgumentList '--smoke' -PassThru
     if (!$smoke.WaitForExit(30000)) { $smoke.Kill(); throw "Windows smoke test timed out" }

@@ -1,4 +1,7 @@
 <Project>
+  <PropertyGroup>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)VERSION').Trim())</Version>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Core/*.cs" Link="Core/%(Filename)%(Extension)" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4"/>
